@@ -1,0 +1,77 @@
+{{ define "main" }}
+{{- $kicker := printf "// %s" (upper .Title) -}}
+{{- if eq .Kind "term" -}}
+  {{- $kicker = printf "// %s ARCHIVE" (upper .Data.Singular) -}}
+{{- else if eq .Section "posts" -}}
+  {{- $kicker = "// ARTICLES & RESEARCH" -}}
+{{- end -}}
+
+{{- $pages := .Pages.ByDate.Reverse -}}
+{{- $count := len $pages -}}
+{{- $lead := (or .Params.description .Params.summary "") | plainify | htmlUnescape | strings.TrimSpace -}}
+
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">{{ $kicker }}</span>
+    <h1>{{ if eq .Kind "term" }}{{ if eq .Data.Singular "tag" }}#{{ end }}{{ .Title }}{{ else }}{{ .Title }}{{ end }}</h1>
+    <p class="page-lead">
+      {{- if $lead -}}
+        {{ $lead }}
+      {{- else if eq .Section "posts" -}}
+        Technical guides, systems architectures, and first-principles breakdowns across AI/ML, LLM optimization, and 3D simulation ({{ $count }} articles).
+      {{- else -}}
+        {{ $count }} {{ if eq $count 1 }}entry{{ else }}entries{{ end }} filed under {{ .Title }}.
+      {{- end -}}
+    </p>
+  </div>
+</section>
+
+<section class="section-block list-page">
+  <div class="container">
+    {{- if and (eq .Section "posts") (eq .Kind "section") }}
+    <div class="filter-bar" role="group" aria-label="Filter articles by topic">
+      <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="filter-pill" data-filter="ai-llms" aria-pressed="false">AI &amp; LLMs</button>
+      <button type="button" class="filter-pill" data-filter="optimization" aria-pressed="false">Optimization</button>
+      <button type="button" class="filter-pill" data-filter="3d-omniverse" aria-pressed="false">Omniverse &amp; 3D</button>
+      <button type="button" class="filter-pill" data-filter="projects" aria-pressed="false">Projects</button>
+    </div>
+    {{- end }}
+
+    {{- $paginator := .Paginate $pages 18 -}}
+    {{- if gt (len $paginator.Pages) 0 }}
+    <div class="articles-grid">
+      {{- range $paginator.Pages -}}
+        {{- partial "article-card.html" (dict "page" . "heading" "h2") -}}
+      {{- end -}}
+    </div>
+    {{- else }}
+    <div class="empty-state">
+      <p>No articles found in this section yet.</p>
+    </div>
+    {{- end }}
+
+    {{- if gt $paginator.TotalPages 1 }}
+    <nav aria-label="Pagination">
+      <ul class="pagination">
+        {{- if $paginator.HasPrev }}
+          <li class="page-item"><a class="page-link" href="{{ $paginator.Prev.URL }}" rel="prev">&larr; Newer</a></li>
+        {{- end }}
+
+        {{- range $paginator.Pagers }}
+          {{- if eq . $paginator }}
+            <li class="page-item active"><span class="page-link" aria-current="page">{{ .PageNumber }}</span></li>
+          {{- else }}
+            <li class="page-item"><a class="page-link" href="{{ .URL }}">{{ .PageNumber }}</a></li>
+          {{- end }}
+        {{- end }}
+
+        {{- if $paginator.HasNext }}
+          <li class="page-item"><a class="page-link" href="{{ $paginator.Next.URL }}" rel="next">Older &rarr;</a></li>
+        {{- end }}
+      </ul>
+    </nav>
+    {{- end }}
+  </div>
+</section>
+{{ end }}

@@ -1,9 +1,7 @@
 baseURL = "https://pranavburadkar.github.io/"
-languageCode = "en-us"
+locale = "en-US"
 title = "Pranav Buradkar"
-theme = "PaperMod"
-logo = "logo.png" 
-
+theme = "tensor-lab"
 
 [taxonomies]
   category = "categories"
@@ -11,29 +9,29 @@ logo = "logo.png"
   series = "series"
 
 [outputs]
-  home = [ "HTML", "RSS", "JSON" ]
-
-[params.fuseOpts]
-  isCaseSensitive = false
-  shouldSort = true
-  location = 0
-  distance = 1_000
-  threshold = 0.4
-  minMatchCharLength = 0
-  keys = [ "title", "permalink", "summary", "content" ]
+  home = ["HTML", "RSS", "JSON"]
 
 [params]
+  tagline = "AI/ML • Computer Vision • Robotics • XR Systems"
+  description = "Engineering notes, deep-dive AI guides, and shipped systems by Pranav Buradkar — exploring LLMs, Computer Vision, Robotics, and NVIDIA Omniverse."
+  author = "Pranav Buradkar"
+  avatar = "/avatar.jpg"
+  status = "ONLINE // AI/ML • CV • ROBOTICS • XR"
+  heroTitle = "Engineering intelligence across silicon, vision & 3D worlds."
+  heroLead = "Deep technical breakdowns on LLM optimization, neural architectures, computer vision, and NVIDIA Omniverse — alongside open-source systems built from first principles."
   ShowReadingTime = true
   ShowCodeCopyButtons = true
   ShowTags = true
   mainSections = ["posts"]
-  customCSS = ["css/extended/custom.css"]
-  env = "production"
-  ShowSearch = true
-  author = "Pranav Buradkar"
-  
-  # Comments System (Giscus)
   comments = true
+  env = "production"
+
+  [params.assets]
+    favicon = "/assets/favicon.ico"
+    favicon16x16 = "/assets/favicon-16x16.png"
+    favicon32x32 = "/assets/favicon-32x32.png"
+    apple_touch_icon = "/assets/apple-touch-icon.png"
+
   [params.giscus]
     repo = "pranavburadkar/pranavburadkar.github.io" # CHANGE THIS to your repo
     repoId = "R_kgDOG..." # CHANGE THIS
@@ -48,73 +46,53 @@ logo = "logo.png"
     lang = "en"
     loading = "lazy"
 
-  # Analytics
-  googleAnalytics = "G-MEASUREMENT_ID" # CHANGE THIS
-  [params.assets]
-    favicon = "/favicon.ico"
-    favicon16x16 = "/favicon-16x16.png"
-    favicon32x32 = "/favicon-32x32.png"
-    apple_touch_icon = "/apple-touch-icon.png"
-    #safari_pinned_tab = "/safari-pinned-tab.svg"
-
-
-  [params.profileMode]
-    enabled = true
-    title = "Pranav Buradkar"
-    subtitle = "AIML | Computer Vision | Robotics | XR Enthusiast"
-    imageUrl = "avatar.jpg"
-    imageTitle = "Pranav Buradkar"
-    imageWidth = 120
-    imageHeight = 120
-    # buttons = [
-    #   { name = "Blog", url = "/posts/" },
-    #   { name = "Projects", url = "/projects/" },
-    #   { name = "About", url = "/about/" }
-    # ]
+[[params.socialIcons]]
+  name = "github"
+  url = "https://github.com/pranavburadkar"
 
 [[params.socialIcons]]
-name = "github"
-url = "https://github.com/pranavburadkar"
+  name = "youtube"
+  url = "https://www.youtube.com/@omniverselab"
 
 [[params.socialIcons]]
-name = "youtube"
-url = "https://www.youtube.com/@omniverselab"
-
-[[params.socialIcons]]
-name = "linkedin"
-url = "https://linkedin.com/in/pranavburadkar"
-
+  name = "linkedin"
+  url = "https://linkedin.com/in/pranavburadkar"
 
 [[menu.main]]
-identifier = "Posts"
-name = "Posts"
-url = "/posts/"
-weight = 10
+  identifier = "posts"
+  name = "Posts"
+  url = "/posts/"
+  weight = 10
 
 [[menu.main]]
-identifier = "projects"
-name = "Projects"
-url = "/projects/"
-weight = 15
-
-
-[[menu.main]]
-identifier = "search"
-name = "Search"
-url = "/search/"
-weight = 20
+  identifier = "series"
+  name = "Series"
+  url = "/series/"
+  weight = 20
 
 [[menu.main]]
-identifier = "tags"
-name = "Tags"
-url = "/tags/"
-weight = 30
+  identifier = "projects"
+  name = "Projects"
+  url = "/projects/"
+  weight = 30
 
 [[menu.main]]
-identifier = "About"
-name = "About"
-url = "/about/"
-weight = 40
+  identifier = "now"
+  name = "Now"
+  url = "/now/"
+  weight = 40
+
+[[menu.main]]
+  identifier = "uses"
+  name = "Uses"
+  url = "/uses/"
+  weight = 50
+
+[[menu.main]]
+  identifier = "about"
+  name = "About"
+  url = "/about/"
+  weight = 60
 
 [markup]
   [markup.goldmark]
@@ -126,4 +104,13 @@ weight = 40
         [markup.goldmark.extensions.passthrough.delimiters]
           block = [['$$', '$$'], ['\\[', '\\]']]
           inline = [['$', '$'], ['\\(', '\\)']]
-
+  [markup.highlight]
+    noClasses = false
+    lineNos = false
+    codeFences = true
+    guessSyntax = true
+    tabWidth = 2
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 3
+    ordered = false

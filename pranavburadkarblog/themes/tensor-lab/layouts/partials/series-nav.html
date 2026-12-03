@@ -1,0 +1,103 @@
+{{- $page := . -}}
+{{- with $page.Params.series -}}
+  {{- if gt (len .) 0 -}}
+    {{- $seriesName := index . 0 -}}
+    {{- $seriesSlug := urlize $seriesName -}}
+    {{- $seriesKey := lower $seriesName -}}
+    {{- $rawPages := slice -}}
+    {{- with site.Taxonomies.series -}}
+      {{- with or (index . $seriesKey) (index . $seriesSlug) -}}
+        {{- $rawPages = .Pages.ByDate -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if eq (len $rawPages) 0 -}}
+      {{- with site.GetPage (printf "/series/%s" $seriesSlug) -}}
+        {{- $rawPages = .Pages.ByDate -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- /* Deduplicate identical titles across sections, preferring /posts/ */ -}}
+    {{- $postTitles := slice -}}
+    {{- range $rawPages -}}
+      {{- if eq .Section "posts" -}}
+        {{- $postTitles = $postTitles | append (lower .Title) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $seriesPages := slice -}}
+    {{- $seenTitles := slice -}}
+    {{- range $rawPages -}}
+      {{- $t := lower .Title -}}
+      {{- $skipDup := and (ne .Section "posts") (in $postTitles $t) -}}
+      {{- if and (not $skipDup) (not (in $seenTitles $t)) -}}
+        {{- $seriesPages = $seriesPages | append . -}}
+        {{- $seenTitles = $seenTitles | append $t -}}
+      {{- end -}}
+    {{- end -}}
+
+    {{- $total := len $seriesPages -}}
+    {{- if gt $total 0 -}}
+      {{- $currentIndex := 0 -}}
+      {{- $prevInSeries := false -}}
+      {{- $nextInSeries := false -}}
+      {{- $pageTitleLower := lower $page.Title -}}
+      {{- range $idx, $item := $seriesPages -}}
+        {{- if or (eq $item.RelPermalink $page.RelPermalink) (eq (lower $item.Title) $pageTitleLower) -}}
+          {{- $currentIndex = add $idx 1 -}}
+          {{- if gt $idx 0 -}}
+            {{- $prevInSeries = index $seriesPages (sub $idx 1) -}}
+          {{- end -}}
+          {{- if lt (add $idx 1) $total -}}
+            {{- $nextInSeries = index $seriesPages (add $idx 1) -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+
+<details class="series-box">
+  <summary class="series-box-summary">
+    <span class="series-box-label">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+        <polyline points="2 17 12 22 22 17"/>
+        <polyline points="2 12 12 17 22 12"/>
+      </svg>
+      <span>Series: <strong>{{ $seriesName }}</strong></span>
+    </span>
+    <span class="series-box-progress">
+      <span>{{- if gt $currentIndex 0 }}Part {{ $currentIndex }} of {{ $total }}{{- else }}{{ $total }} {{ if eq $total 1 }}part{{ else }}parts{{ end }}{{- end }}</span>
+      <svg class="series-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </span>
+  </summary>
+
+  <div class="series-box-body">
+    <ol class="series-box-list">
+      {{- range $idx, $item := $seriesPages }}
+        {{- $isCurrent := or (eq $item.RelPermalink $page.RelPermalink) (eq (lower $item.Title) $pageTitleLower) -}}
+        <li class="series-box-item{{ if $isCurrent }} is-current{{ end }}">
+          <span class="series-step">{{ printf "%02d" (add $idx 1) }}</span>
+          {{- if $isCurrent }}
+            <span class="series-item-title" aria-current="page">{{ $item.Title }} <span class="series-current-pill">Reading</span></span>
+          {{- else }}
+            <a class="series-item-link" href="{{ $item.RelPermalink }}">{{ $item.Title }}</a>
+          {{- end }}
+        </li>
+      {{- end }}
+    </ol>
+
+    <div class="series-box-footer">
+      <div class="series-nav-links">
+        {{- with $prevInSeries }}
+          <a class="series-nav-btn" href="{{ .RelPermalink }}">&larr; Prev in series</a>
+        {{- end }}
+        {{- with $nextInSeries }}
+          <a class="series-nav-btn" href="{{ .RelPermalink }}">Next in series &rarr;</a>
+        {{- end }}
+      </div>
+      <a class="series-track-link" href="{{ printf "/series/%s/" $seriesSlug | relURL }}">Full track &rarr;</a>
+    </div>
+  </div>
+</details>
+    {{- end -}}
+  {{- end -}}
+{{- end -}}

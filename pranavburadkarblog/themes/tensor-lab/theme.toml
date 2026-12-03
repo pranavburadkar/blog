@@ -1,0 +1,19 @@
+name = "Tensor Lab"
+license = "MIT"
+licenselink = "https://opensource.org/licenses/MIT"
+description = "A precision developer editorial Hugo theme for AI/ML research notes, systems architecture writeups, and interactive engineering notebooks."
+homepage = "https://pranavburadkar.github.io/"
+demosite = "https://pranavburadkar.github.io/"
+tags = ["blog", "developer", "ai", "ml", "dark-mode", "light-mode", "minimal", "technical", "search", "math", "mermaid"]
+features = [
+  "Obsidian Lab dark mode & Blueprint Paper light mode with zero-FOUC light-dark() theming",
+  "Native <dialog> command palette with instant client-side search & keyboard shortcuts",
+  "Interactive homepage lab terminal",
+  "Series learning tracks & sticky table of contents with scroll progress",
+  "KaTeX math rendering & theme-synced Mermaid diagrams"
+]
+min_version = "0.120.0"
+
+[author]
+  name = "Pranav Buradkar"
+  homepage = "https://pranavburadkar.github.io/"

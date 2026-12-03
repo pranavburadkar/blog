@@ -1,0 +1,36 @@
+{{- $page := . -}}
+{{- $variant := "desktop" -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $variant = .variant | default "desktop" -}}
+{{- end -}}
+
+{{- $toc := $page.TableOfContents -}}
+{{- if and $toc (in $toc "<li") -}}
+  {{- if eq $variant "mobile" -}}
+{{- $mobileToc := replace $toc `id="TableOfContents"` `id="TableOfContentsMobile"` | safeHTML -}}
+<details class="toc-mobile">
+  <summary class="toc-mobile-summary">
+    <span class="toc-mobile-label">On this page</span>
+    <svg class="toc-chevron" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+  </summary>
+  <div class="toc-mobile-body">
+    {{ $mobileToc }}
+  </div>
+</details>
+  {{- else -}}
+<aside class="toc-sidebar" aria-label="Table of contents">
+  <div class="toc-card">
+    <div class="toc-header">
+      <span class="toc-title">On this page</span>
+      <span class="toc-progress-label" id="toc-percent">0% read</span>
+    </div>
+    <div id="toc-nav">
+      {{ $toc }}
+    </div>
+  </div>
+</aside>
+  {{- end -}}
+{{- end -}}

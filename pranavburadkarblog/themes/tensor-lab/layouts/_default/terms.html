@@ -1,0 +1,34 @@
+{{ define "main" }}
+{{- $terms := .Data.Terms.ByCount -}}
+{{- $isTag := eq .Data.Singular "tag" -}}
+
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">// {{ upper .Data.Plural }} INDEX</span>
+    <h1>{{ .Title }}</h1>
+    <p class="page-lead">
+      Explore {{ len $terms }} {{ lower .Data.Plural }} across AI/ML, LLM optimization, computer vision, and OpenUSD engineering notes.
+    </p>
+  </div>
+</section>
+
+<section class="section-block taxonomy-page" style="padding-top: 0;">
+  <div class="container">
+    {{- if gt (len $terms) 0 }}
+    <div class="taxonomy-grid">
+      {{- range $terms }}
+        <a class="taxonomy-card" href="{{ .Page.RelPermalink }}">
+          <span class="taxonomy-name">{{ if $isTag }}#{{ end }}{{ .Page.Title }}</span>
+          <span class="taxonomy-count">{{ .Count }}</span>
+        </a>
+      {{- end }}
+    </div>
+    {{- else }}
+    <div class="empty-state">
+      <p>No {{ lower .Data.Plural }} indexed yet.</p>
+      <a class="btn btn-secondary" href="{{ "/" | relURL }}">&larr; Return home</a>
+    </div>
+    {{- end }}
+  </div>
+</section>
+{{ end }}

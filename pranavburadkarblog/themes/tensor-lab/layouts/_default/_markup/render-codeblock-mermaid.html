@@ -1,0 +1,4 @@
+<div class="mermaid-wrapper" role="figure" aria-label="Architecture diagram">
+  <div class="mermaid">{{- .Inner | htmlEscape | safeHTML -}}</div>
+</div>
+{{- .Page.Store.Set "hasMermaid" true -}}

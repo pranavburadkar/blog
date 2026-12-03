@@ -1,0 +1,211 @@
+{{ define "main" }}
+{{- $isArticle := in (slice "posts" "projects") .Section -}}
+
+{{- if $isArticle -}}
+{{- $hasToc := and .TableOfContents (in .TableOfContents "<li") -}}
+{{- $summary := (or .Params.description .Params.summary "") | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace -}}
+{{- $sectionTitle := cond (eq .Section "projects") "Projects" "Posts" -}}
+{{- $sectionURL := cond (eq .Section "projects") "/projects/" "/posts/" -}}
+
+<article class="article-page container">
+  <header class="article-header">
+    <nav class="article-breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ "/" | relURL }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ $sectionURL | relURL }}">{{ $sectionTitle }}</a>
+      {{- with .Params.series -}}
+        {{- if gt (len .) 0 -}}
+          {{- $primarySeries := index . 0 -}}
+          <span aria-hidden="true">/</span>
+          <a href="{{ printf "/series/%s/" (urlize $primarySeries) | relURL }}">{{ $primarySeries }}</a>
+        {{- end -}}
+      {{- end -}}
+    </nav>
+
+    <div class="article-meta-top">
+      {{- with .Params.categories -}}
+        {{- range . }}
+          <a class="badge-category" href="{{ printf "/categories/%s/" (urlize .) | relURL }}">{{ . }}</a>
+        {{- end -}}
+      {{- end -}}
+      {{- with .Params.series -}}
+        {{- if gt (len .) 0 -}}
+          {{- $primarySeries := index . 0 -}}
+          <a class="badge-series" href="{{ printf "/series/%s/" (urlize $primarySeries) | relURL }}">{{ $primarySeries }}</a>
+        {{- end -}}
+      {{- end -}}
+      {{- if .Draft -}}
+        <span class="badge-draft">Draft</span>
+      {{- end -}}
+    </div>
+
+    <h1 class="article-title">{{ .Title }}</h1>
+
+    {{- with $summary }}
+    <p class="article-summary">{{ . }}</p>
+    {{- end }}
+
+    <div class="article-meta-bar">
+      <div class="article-meta-items">
+        <a class="article-author-mini" href="{{ "/about/" | relURL }}">
+          <img
+            src="{{ (site.Params.avatar | default "/avatar.jpg") | relURL }}"
+            alt="{{ site.Params.author | default "Pranav Buradkar" }}"
+            width="28"
+            height="28"
+            decoding="async"
+          >
+          <span>{{ .Params.author | default site.Params.author | default site.Title }}</span>
+        </a>
+
+        {{- if not .Date.IsZero }}
+          <span class="article-meta-item">
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "Jan 2, 2006" }}</time>
+          </span>
+        {{- end }}
+        <span class="article-meta-item">&middot; {{ .ReadingTime }} min read</span>
+        <span class="article-meta-item">&middot; {{ .WordCount }} words</span>
+      </div>
+
+      <button type="button" class="copy-link-btn" data-copy-url="{{ .Permalink }}" aria-label="Copy article link">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+        </svg>
+        <span class="copy-url-label">Copy link</span>
+      </button>
+    </div>
+  </header>
+
+  {{- partial "series-nav.html" . -}}
+  {{- partial "toc.html" (dict "page" . "variant" "mobile") -}}
+
+  <div class="article-layout{{ if not $hasToc }} no-toc{{ end }}">
+    <div class="article-main prose">
+      {{ .Content }}
+    </div>
+
+    {{- partial "toc.html" (dict "page" . "variant" "desktop") -}}
+  </div>
+
+  <footer class="article-footer">
+    {{- with .Params.tags }}
+    <div class="article-tags" aria-label="Article tags">
+      {{- range . }}
+        <a class="tag-pill" href="{{ printf "/tags/%s/" (urlize .) | relURL }}">#{{ . }}</a>
+      {{- end }}
+    </div>
+    {{- end }}
+
+    {{- if or .PrevInSection .NextInSection }}
+    <nav class="article-pager" aria-label="Adjacent articles">
+      {{- with .PrevInSection }}
+        <a class="pager-card pager-prev" href="{{ .RelPermalink }}">
+          <span class="pager-dir">&larr; Previous</span>
+          <span class="pager-title">{{ .Title }}</span>
+        </a>
+      {{- else }}
+        <div class="pager-spacer" aria-hidden="true"></div>
+      {{- end }}
+
+      {{- with .NextInSection }}
+        <a class="pager-card pager-next" href="{{ .RelPermalink }}">
+          <span class="pager-dir">Next &rarr;</span>
+          <span class="pager-title">{{ .Title }}</span>
+        </a>
+      {{- end }}
+    </nav>
+    {{- end }}
+
+    <aside class="author-card" aria-label="About the author">
+      <img
+        class="author-avatar"
+        src="{{ (site.Params.avatar | default "/avatar.jpg") | relURL }}"
+        alt="{{ site.Params.author | default "Pranav Buradkar" }}"
+        width="64"
+        height="64"
+        loading="lazy"
+        decoding="async"
+      >
+      <div class="author-info">
+        <div class="author-name">{{ site.Params.author | default site.Title }}</div>
+        <p class="author-bio">
+          {{ site.Params.authorBio | default "AI/ML systems engineer & researcher exploring LLM optimization, computer vision, robotics, and OpenUSD 3D engineering." }}
+        </p>
+        <div class="author-links">
+          {{- with site.Params.socialIcons -}}
+            {{- range . }}
+              {{- $sName := lower (.name | default "") -}}
+              {{- $sLabel := .title | default (title $sName) -}}
+              {{- if eq $sName "github" }}{{ $sLabel = "GitHub" }}{{ end -}}
+              {{- if eq $sName "youtube" }}{{ $sLabel = "YouTube" }}{{ end -}}
+              {{- if eq $sName "linkedin" }}{{ $sLabel = "LinkedIn" }}{{ end -}}
+              {{- if eq $sName "rss" }}{{ $sLabel = "RSS Feed" }}{{ end -}}
+              {{- if or (eq $sName "mail") (eq $sName "email") }}{{ $sLabel = "Email" }}{{ end -}}
+              <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ $sLabel }} &#8599;</a>
+            {{- end }}
+          {{- end }}
+          <a href="{{ "/about/" | relURL }}">About &rarr;</a>
+        </div>
+      </div>
+    </aside>
+
+    {{- $giscusReady := false -}}
+    {{- if and site.Params.comments (not .Params.disableComments) -}}
+      {{- with site.Params.giscus -}}
+        {{- $repo := .repo | default "" -}}
+        {{- $repoId := .repoId | default "" -}}
+        {{- $catId := .categoryId | default "" -}}
+        {{- if and $repo $repoId $catId (not (strings.Contains $repoId "...")) (not (strings.Contains $catId "...")) -}}
+          {{- $giscusReady = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if $giscusReady }}
+    {{- $g := site.Params.giscus -}}
+    <section class="comments-section" aria-label="Comments">
+      <h2 class="section-title" style="margin-bottom: var(--space-4);">Discussion</h2>
+      <script
+        src="https://giscus.app/client.js"
+        data-repo="{{ $g.repo }}"
+        data-repo-id="{{ $g.repoId }}"
+        data-category="{{ $g.category | default "Announcements" }}"
+        data-category-id="{{ $g.categoryId }}"
+        data-mapping="{{ $g.mapping | default "pathname" }}"
+        data-strict="{{ $g.strict | default "0" }}"
+        data-reactions-enabled="{{ $g.reactionsEnabled | default "1" }}"
+        data-emit-metadata="{{ $g.emitMetadata | default "0" }}"
+        data-input-position="{{ $g.inputPosition | default "bottom" }}"
+        data-theme="{{ $g.theme | default "preferred_color_scheme" }}"
+        data-lang="{{ $g.lang | default "en" }}"
+        data-loading="{{ $g.loading | default "lazy" }}"
+        crossorigin="anonymous"
+        async
+      ></script>
+    </section>
+    {{- end }}
+  </footer>
+</article>
+
+{{- else -}}
+{{- /* Standalone Editorial Pages (about, now, uses, contact, etc.) */ -}}
+{{- $lead := (or .Params.description .Params.summary "") | plainify | htmlUnescape | strings.TrimSpace -}}
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">// {{ .Params.kicker | default (printf "LAB // %s" (upper .Title)) }}</span>
+    <h1>{{ .Title }}</h1>
+    {{- with $lead }}
+      <p class="page-lead">{{ . }}</p>
+    {{- end }}
+  </div>
+</section>
+
+<section class="page-body">
+  <div class="container">
+    <div class="prose page-prose">
+      {{ .Content }}
+    </div>
+  </div>
+</section>
+{{- end -}}
+{{ end }}

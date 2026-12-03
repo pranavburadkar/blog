@@ -1,0 +1,36 @@
+{{- /* Collect titles of substantive /posts/ pages to deduplicate cross-section copies (e.g. /projects/a/) */ -}}
+{{- $postTitles := slice -}}
+{{- range site.RegularPages -}}
+  {{- if and (eq .Section "posts") (ge .WordCount 25) (not .Params.searchHidden) -}}
+    {{- $postTitles = $postTitles | append (lower .Title) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $items := slice -}}
+{{- range site.RegularPages.ByDate.Reverse -}}
+  {{- $isHidden := or (eq .Layout "search") (eq .Kind "404") .Params.searchHidden -}}
+  {{- $isStub := lt .WordCount 25 -}}
+  {{- $isDuplicateProject := and (ne .Section "posts") (in $postTitles (lower .Title)) -}}
+  {{- if and (not $isHidden) (not $isStub) (not $isDuplicateProject) -}}
+    {{- $summary := (or .Params.description .Params.summary .Summary "") | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 260 -}}
+    {{- $plain := .Plain | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 1200 -}}
+    {{- $dateStr := "" -}}
+    {{- if not .Date.IsZero -}}
+      {{- $dateStr = .Date.Format "2006-01-02" -}}
+    {{- end -}}
+    {{- $tags := .Params.tags | default slice -}}
+    {{- $series := .Params.series | default slice -}}
+    {{- $items = $items | append (dict
+      "title" .Title
+      "permalink" .RelPermalink
+      "summary" $summary
+      "section" (.Section | default "page")
+      "date" $dateStr
+      "readingTime" .ReadingTime
+      "tags" $tags
+      "series" $series
+      "content" $plain
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- $items | jsonify -}}

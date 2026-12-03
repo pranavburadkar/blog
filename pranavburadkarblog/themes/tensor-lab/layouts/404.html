@@ -1,0 +1,37 @@
+{{ define "main" }}
+<section class="container error-page">
+  <div class="terminal-card error-terminal">
+    <div class="terminal-bar">
+      <div class="terminal-dots" aria-hidden="true">
+        <span class="terminal-dot dot-red"></span>
+        <span class="terminal-dot dot-amber"></span>
+        <span class="terminal-dot dot-green"></span>
+      </div>
+      <span class="terminal-title">pranav@tensor-lab:~/404</span>
+      <span class="terminal-mode">HTTP 404</span>
+    </div>
+
+    <div class="error-terminal-body">
+      <span class="section-index">ERR_ROUTE_NOT_FOUND // 404</span>
+      <h1 class="error-title">Tensor dimension mismatch: route not found.</h1>
+      <p class="error-desc">
+        The page you requested has moved, been pruned, or never existed in this checkpoint. Jump anywhere via the command palette or return to the lab index.
+      </p>
+
+      <pre class="error-trace"><code>$ curl -I https://pranavburadkar.github.io/unknown-route
+HTTP/2 404 Not Found
+status: checkpoint_missing
+hint: press Cmd+K (or Ctrl+K) to search every indexed article &amp; project</code></pre>
+
+      <div class="error-actions">
+        <a class="btn btn-primary" href="{{ "/" | relURL }}">&larr; Return to Lab</a>
+        <a class="btn btn-secondary" href="{{ "/posts/" | relURL }}">Browse Articles</a>
+        <button type="button" class="btn btn-secondary" data-open-cmd>
+          <kbd class="kbd">⌘K</kbd>
+          <span>Command Palette</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+{{ end }}

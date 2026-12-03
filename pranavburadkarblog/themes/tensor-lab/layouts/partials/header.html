@@ -1,0 +1,131 @@
+{{- $currentPage := . -}}
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="site-brand" href="{{ "/" | relURL }}">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2.5 20.5 7.25 20.5 16.75 12 21.5 3.5 16.75 3.5 7.25 12 2.5"/>
+          <line x1="12" y1="2.5" x2="12" y2="12"/>
+          <line x1="20.5" y1="7.25" x2="12" y2="12"/>
+          <line x1="3.5" y1="7.25" x2="12" y2="12"/>
+          <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span class="brand-name">{{ site.Title | default "Pranav Buradkar" }}</span>
+      <span class="brand-tag">~/lab</span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <ul class="nav-list">
+        {{- range site.Menus.main }}
+          {{- $menuURL := .URL | relURL -}}
+          {{- $isActive := or ($currentPage.IsMenuCurrent "main" .) ($currentPage.HasMenuCurrent "main" .) (eq $currentPage.RelPermalink $menuURL) -}}
+          {{- if and (not $isActive) (ne $menuURL "/") (hasPrefix $currentPage.RelPermalink $menuURL) -}}
+            {{- $isActive = true -}}
+          {{- end -}}
+          <li>
+            <a class="nav-link{{ if $isActive }} is-active{{ end }}" href="{{ $menuURL }}"{{ if $isActive }} aria-current="page"{{ end }}>
+              {{ .Name }}
+            </a>
+          </li>
+        {{- end }}
+      </ul>
+    </nav>
+
+    <div class="header-actions">
+      <button type="button" class="cmd-trigger" id="cmd-open-btn" data-open-cmd aria-label="Open command palette">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5"/>
+          <line x1="20" y1="20" x2="16.35" y2="16.35"/>
+        </svg>
+        <span class="cmd-trigger-label">Search</span>
+        <kbd class="kbd">⌘K</kbd>
+      </button>
+
+      <button type="button" class="icon-btn theme-toggle" id="theme-toggle">
+        <span class="theme-state-dark theme-icon-to-dark">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+          <span class="sr-only">Switch to dark theme</span>
+        </span>
+        <span class="theme-state-light theme-icon-to-light">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4.5"/>
+            <line x1="12" y1="2" x2="12" y2="4.5"/>
+            <line x1="12" y1="19.5" x2="12" y2="22"/>
+            <line x1="4.93" y1="4.93" x2="6.7" y2="6.7"/>
+            <line x1="17.3" y1="17.3" x2="19.07" y2="19.07"/>
+            <line x1="2" y1="12" x2="4.5" y2="12"/>
+            <line x1="19.5" y1="12" x2="22" y2="12"/>
+            <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"/>
+            <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"/>
+          </svg>
+          <span class="sr-only">Switch to light theme</span>
+        </span>
+      </button>
+
+      <button type="button" class="icon-btn mobile-menu-btn" id="mobile-menu-btn" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Toggle navigation menu">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="4" y1="7" x2="20" y2="7"/>
+          <line x1="4" y1="12" x2="20" y2="12"/>
+          <line x1="4" y1="17" x2="20" y2="17"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<dialog id="mobile-drawer" class="mobile-drawer" closedby="any" aria-labelledby="mobile-drawer-title">
+  <div class="mobile-drawer-header">
+    <h2 id="mobile-drawer-title" class="mobile-drawer-title">Navigation // ~/lab</h2>
+    <button type="button" class="icon-btn mobile-drawer-close" data-drawer-close aria-label="Close navigation menu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <line x1="18" y1="6" x2="6" y2="18"/>
+        <line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <nav class="mobile-drawer-nav" aria-label="Mobile navigation">
+    <ul class="mobile-drawer-list">
+      <li>
+        <a class="mobile-drawer-link" href="{{ "/" | relURL }}"{{ if $currentPage.IsHome }} aria-current="page"{{ end }}>
+          <span>Home</span>
+          <span class="mono muted" aria-hidden="true">~/</span>
+        </a>
+      </li>
+      {{- range site.Menus.main }}
+        {{- $menuURL := .URL | relURL -}}
+        {{- $isActive := or ($currentPage.IsMenuCurrent "main" .) ($currentPage.HasMenuCurrent "main" .) (eq $currentPage.RelPermalink $menuURL) -}}
+        {{- if and (not $isActive) (ne $menuURL "/") (hasPrefix $currentPage.RelPermalink $menuURL) -}}
+          {{- $isActive = true -}}
+        {{- end -}}
+        <li>
+          <a class="mobile-drawer-link" href="{{ $menuURL }}"{{ if $isActive }} aria-current="page"{{ end }}>
+            <span>{{ .Name }}</span>
+            <span class="mono muted" aria-hidden="true">&rarr;</span>
+          </a>
+        </li>
+      {{- end }}
+      <li>
+        <a class="mobile-drawer-link" href="{{ "/tags/" | relURL }}"{{ if eq $currentPage.RelPermalink ("/tags/" | relURL) }} aria-current="page"{{ end }}>
+          <span>Tags</span>
+          <span class="mono muted" aria-hidden="true">#</span>
+        </a>
+      </li>
+      <li>
+        <a class="mobile-drawer-link" href="{{ "/search/" | relURL }}"{{ if eq $currentPage.Layout "search" }} aria-current="page"{{ end }}>
+          <span>Search</span>
+          <span class="mono muted" aria-hidden="true">/</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="mobile-drawer-footer">
+    <div class="hero-socials">
+      {{- partial "social-icons.html" . -}}
+    </div>
+  </div>
+</dialog>

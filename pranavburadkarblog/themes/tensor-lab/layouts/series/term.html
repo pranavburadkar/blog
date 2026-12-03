@@ -1,0 +1,96 @@
+{{ define "main" }}
+{{- $rawOrdered := .Pages.ByDate -}}
+{{- /* Deduplicate identical titles across sections, preferring /posts/ */ -}}
+{{- $postTitles := slice -}}
+{{- range $rawOrdered -}}
+  {{- if eq .Section "posts" -}}
+    {{- $postTitles = $postTitles | append (lower .Title) -}}
+  {{- end -}}
+{{- end -}}
+{{- $ordered := slice -}}
+{{- $seenTitles := slice -}}
+{{- range $rawOrdered -}}
+  {{- $t := lower .Title -}}
+  {{- $skipDup := and (ne .Section "posts") (in $postTitles $t) -}}
+  {{- if and (not $skipDup) (not (in $seenTitles $t)) -}}
+    {{- $ordered = $ordered | append . -}}
+    {{- $seenTitles = $seenTitles | append $t -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $count := len $ordered -}}
+{{- $totalMins := 0 -}}
+{{- range $ordered }}{{ $totalMins = add $totalMins .ReadingTime }}{{ end -}}
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="article-breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ "/" | relURL }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ "/series/" | relURL }}">Series</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">{{ .Title }}</span>
+    </nav>
+    <span class="section-index">// LEARNING TRACK</span>
+    <h1>{{ .Title }}</h1>
+    <p class="page-lead">
+      {{ $count }} {{ if eq $count 1 }}chapter{{ else }}chapters{{ end }} in chronological reading order &middot; ~{{ $totalMins }} min total reading time.
+    </p>
+  </div>
+</section>
+
+<section class="section-block series-roadmap-page">
+  <div class="container">
+    {{- if gt $count 0 }}
+    <ol class="roadmap-list">
+      {{- range $idx, $p := $ordered }}
+        {{- $summary := (or $p.Params.description $p.Params.summary $p.Summary "") | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 200 -}}
+        <li class="roadmap-item">
+          <div class="roadmap-marker">
+            <span class="roadmap-step">Part {{ printf "%02d" (add $idx 1) }}</span>
+          </div>
+          <article class="roadmap-card">
+            <div class="article-card-top">
+              {{- if $p.Draft -}}
+                <span class="badge-draft">Draft</span>
+              {{- else -}}
+                <span class="badge-series">Chapter {{ printf "%02d" (add $idx 1) }}</span>
+              {{- end -}}
+              <span class="article-card-date">
+                {{- if not $p.Date.IsZero -}}
+                  <time datetime="{{ $p.Date.Format "2006-01-02" }}">{{ $p.Date.Format "Jan 2, 2006" }}</time><span class="meta-sep" aria-hidden="true"> &middot; </span>
+                {{- end -}}
+                {{ $p.ReadingTime }} min read
+              </span>
+            </div>
+
+            <h2 class="roadmap-title">
+              <a href="{{ $p.RelPermalink }}">{{ $p.Title }}</a>
+            </h2>
+
+            {{- with $summary }}
+            <p class="roadmap-summary">{{ . }}</p>
+            {{- end }}
+
+            <div class="roadmap-footer">
+              <div class="article-card-tags">
+                {{- with $p.Params.tags -}}
+                  {{- range first 4 . }}
+                    <span class="tag-pill tag-pill-sm">{{ . }}</span>
+                  {{- end -}}
+                {{- end -}}
+              </div>
+              <a class="roadmap-cta" href="{{ $p.RelPermalink }}">Read chapter &rarr;</a>
+            </div>
+          </article>
+        </li>
+      {{- end }}
+    </ol>
+    {{- else }}
+    <div class="empty-state">
+      <p>No chapters found in this series yet.</p>
+    </div>
+    {{- end }}
+  </div>
+</section>
+{{ end }}

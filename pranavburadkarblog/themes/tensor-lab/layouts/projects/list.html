@@ -1,0 +1,147 @@
+{{ define "main" }}
+{{- $featuredProjects := slice -}}
+{{- with hugo.Data.projects -}}
+  {{- with .featured -}}
+    {{- $featuredProjects = . -}}
+  {{- end -}}
+{{- end -}}
+{{- $lead := (or .Params.description "") | plainify | htmlUnescape | strings.TrimSpace -}}
+
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">// SHIPPED SYSTEMS</span>
+    <h1>{{ .Title | default "Projects" }}</h1>
+    <p class="page-lead">
+      {{- if $lead -}}
+        {{ $lead }}
+      {{- else -}}
+        Autonomous AI pipelines, simulation platforms, computer vision libraries, and developer tools built from first principles.
+      {{- end -}}
+    </p>
+  </div>
+</section>
+
+<div class="projects-page">
+  {{- if gt (len $featuredProjects) 0 }}
+  <section class="section-block">
+    <div class="container">
+      <div class="projects-grid">
+        {{- range $featuredProjects }}
+          {{- $status := .status | default "ACTIVE" -}}
+          {{- $statusSlug := urlize $status -}}
+          <article class="project-card" id="{{ .slug | default (urlize .name) }}">
+            <div class="project-header">
+              <h2 class="project-title">{{ .name }}</h2>
+              <span class="status-badge status-{{ $statusSlug }}" data-status="{{ $status }}">{{ $status }}</span>
+            </div>
+
+            {{- with .tagline }}
+              <p class="project-tagline">{{ . }}</p>
+            {{- end }}
+
+            {{- with .description }}
+              <p class="project-desc">{{ . }}</p>
+            {{- end }}
+
+            {{- with .architecture }}
+              <div class="arch-line" aria-label="Architecture pipeline">{{ . }}</div>
+            {{- end }}
+
+            {{- with .highlight }}
+              <p class="project-highlight">&rsaquo; {{ . }}</p>
+            {{- end }}
+
+            {{- with .stack }}
+              <div class="project-stack">
+                {{- range . }}
+                  <span class="tech-pill">{{ . }}</span>
+                {{- end }}
+              </div>
+            {{- end }}
+
+            <div class="project-actions">
+              {{- with .article }}
+                <a class="btn btn-primary btn-sm" href="{{ . | relURL }}">Deep-Dive Article &rarr;</a>
+              {{- end }}
+              {{- with .repo }}
+                <a class="btn btn-secondary btn-sm" href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub Repo &#8599;</a>
+              {{- end }}
+            </div>
+          </article>
+        {{- end }}
+      </div>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- /* Deduplicate project writeups already represented in data/projects.yaml featured list */ -}}
+  {{- $featuredNames := slice -}}
+  {{- $featuredBaseNames := slice -}}
+  {{- $featuredArticleTitles := slice -}}
+  {{- $featuredArticlePaths := slice -}}
+  {{- range $featuredProjects -}}
+    {{- $fName := lower (.name | default "") | strings.TrimSpace -}}
+    {{- if $fName -}}
+      {{- $featuredNames = $featuredNames | append $fName -}}
+      {{- $baseName := replaceRE `\s*\(.*\)$` "" $fName | strings.TrimSpace -}}
+      {{- if ge (len $baseName) 4 -}}
+        {{- $featuredBaseNames = $featuredBaseNames | append $baseName -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with .article -}}
+      {{- if hasPrefix . "/" -}}
+        {{- $cleanPath := strings.TrimSuffix "/" . -}}
+        {{- $featuredArticlePaths = $featuredArticlePaths | append $cleanPath -}}
+        {{- with or (site.GetPage .) (site.GetPage $cleanPath) (site.GetPage (strings.TrimPrefix "/" $cleanPath)) -}}
+          {{- $featuredArticleTitles = $featuredArticleTitles | append (lower .Title) -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+
+  {{- $writeups := slice -}}
+  {{- range .RegularPages.ByDate.Reverse -}}
+    {{- $pTitle := lower .Title -}}
+    {{- $pPath := strings.TrimSuffix "/" .RelPermalink -}}
+    {{- $isDup := or (in $featuredNames $pTitle) (in $featuredArticleTitles $pTitle) (in $featuredArticlePaths $pPath) -}}
+    {{- if not $isDup -}}
+      {{- range $featuredBaseNames -}}
+        {{- if in $pTitle . -}}
+          {{- $isDup = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+    {{- if not $isDup -}}
+      {{- $writeups = $writeups | append . -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if gt (len $writeups) 0 }}
+  <section class="section-block">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head-left">
+          <span class="section-index">// ENGINEERING WRITEUPS</span>
+          <h2 class="section-title">Project Deep Dives</h2>
+        </div>
+      </div>
+
+      <div class="articles-grid">
+        {{- range $writeups -}}
+          {{- partial "article-card.html" . -}}
+        {{- end -}}
+      </div>
+    </div>
+  </section>
+  {{- end }}
+
+  {{- if and .Content (gt (len (strings.TrimSpace (.Content | plainify))) 0) }}
+  <section class="section-block">
+    <div class="container">
+      <div class="prose page-prose">
+        {{ .Content }}
+      </div>
+    </div>
+  </section>
+  {{- end }}
+</div>
+{{ end }}

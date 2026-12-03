@@ -1,0 +1,52 @@
+{{ define "main" }}
+{{- $placeholder := .Params.placeholder | default "Search articles, architectures, tags, or concepts..." -}}
+
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">// INDEX SEARCH</span>
+    <h1>{{ .Title | default "Search" }}</h1>
+    <p class="page-lead">
+      Instant client-side search across all articles, projects, series, and technical notes. Press <kbd class="kbd">⌘K</kbd> from anywhere for quick jump.
+    </p>
+  </div>
+</section>
+
+<section class="section-block search-page">
+  <div class="container">
+    <search class="search-page-box">
+      <div class="search-input-wrap">
+        <svg class="search-page-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5"/>
+          <line x1="20" y1="20" x2="16.35" y2="16.35"/>
+        </svg>
+        <input
+          id="page-search-input"
+          class="search-page-input"
+          type="search"
+          placeholder="{{ $placeholder }}"
+          autocomplete="off"
+          spellcheck="false"
+          autofocus
+          aria-label="Search articles and projects"
+        >
+      </div>
+
+      {{- with site.Taxonomies.tags }}
+        {{- if gt (len .) 0 }}
+        <div class="search-quick-tags" aria-label="Popular search topics">
+          <span class="search-quick-label">Popular topics:</span>
+          {{- range first 10 .ByCount }}
+            {{- $tagLabel := or .Page.Title .Name -}}
+            <button type="button" class="tag-pill" data-search-tag="{{ $tagLabel }}">#{{ $tagLabel }}</button>
+          {{- end }}
+        </div>
+        {{- end }}
+      {{- end }}
+
+      <p id="page-search-count" class="search-count" aria-live="polite">Loading search index...</p>
+
+      <div id="page-search-results" class="search-results-list"></div>
+    </search>
+  </div>
+</section>
+{{ end }}

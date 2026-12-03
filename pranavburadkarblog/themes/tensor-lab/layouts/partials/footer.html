@@ -1,0 +1,87 @@
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="site-brand" href="{{ "/" | relURL }}">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2.5 20.5 7.25 20.5 16.75 12 21.5 3.5 16.75 3.5 7.25 12 2.5"/>
+              <line x1="12" y1="2.5" x2="12" y2="12"/>
+              <line x1="20.5" y1="7.25" x2="12" y2="12"/>
+              <line x1="3.5" y1="7.25" x2="12" y2="12"/>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+            </svg>
+          </span>
+          <span class="brand-name">{{ site.Title | default "Pranav Buradkar" }}</span>
+          <span class="brand-tag">~/lab</span>
+        </a>
+        <p class="footer-tagline">
+          {{ site.Params.footerBio | default "Precision engineering notes on AI/ML architectures, LLM optimization, computer vision, robotics, and OpenUSD 3D systems." }}
+        </p>
+        <div>
+          <span class="status-pill">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>ONLINE // TENSOR LAB</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">Explore</h2>
+        <ul class="footer-links">
+          <li><a href="{{ "/posts/" | relURL }}">Posts</a></li>
+          <li><a href="{{ "/series/" | relURL }}">Series &amp; Tracks</a></li>
+          <li><a href="{{ "/projects/" | relURL }}">Shipped Projects</a></li>
+          <li><a href="{{ "/tags/" | relURL }}">Tags Index</a></li>
+          <li><a href="{{ "/search/" | relURL }}">Search</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">Lab &amp; Feeds</h2>
+        <ul class="footer-links">
+          <li><a href="{{ "/now/" | relURL }}">Now</a></li>
+          <li><a href="{{ "/uses/" | relURL }}">Uses &amp; Rig</a></li>
+          <li><a href="{{ "/about/" | relURL }}">About</a></li>
+          <li><a href="{{ "/contact/" | relURL }}">Contact</a></li>
+          <li><a href="{{ "/index.xml" | relURL }}">RSS Feed</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h2 class="footer-heading">Shortcuts</h2>
+        <ul class="footer-shortcuts">
+          <li>
+            <span>Command Palette</span>
+            <span><kbd class="kbd">⌘K</kbd></span>
+          </li>
+          <li>
+            <span>Toggle Theme</span>
+            <span><kbd class="kbd">T</kbd></span>
+          </li>
+          <li>
+            <span>Go Home</span>
+            <span><kbd class="kbd">G</kbd> <kbd class="kbd">H</kbd></span>
+          </li>
+          <li>
+            <span>Go to Posts</span>
+            <span><kbd class="kbd">G</kbd> <kbd class="kbd">P</kbd></span>
+          </li>
+          <li>
+            <span>Go to Series</span>
+            <span><kbd class="kbd">G</kbd> <kbd class="kbd">S</kbd></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>
+        &copy; {{ now.Year }} {{ site.Params.author | default site.Title }} &middot; Built with Hugo &amp; Tensor Lab.
+      </p>
+      <div class="footer-socials">
+        {{- partial "social-icons.html" . -}}
+      </div>
+    </div>
+  </div>
+</footer>

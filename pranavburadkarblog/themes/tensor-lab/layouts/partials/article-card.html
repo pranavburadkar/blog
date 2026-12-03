@@ -1,0 +1,69 @@
+{{- $page := . -}}
+{{- $heading := "h3" -}}
+{{- if reflect.IsMap . -}}
+  {{- $page = .page -}}
+  {{- $heading = .heading | default "h3" -}}
+{{- end -}}
+{{- $summary := (or $page.Params.description $page.Params.summary $page.Summary "") | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 165 -}}
+
+{{- /* Compute normalized filter topic buckets for interactive filtering */ -}}
+{{- $parts := slice $page.Section $page.Title -}}
+{{- with $page.Params.tags }}{{ $parts = $parts | append . }}{{ end -}}
+{{- with $page.Params.series }}{{ $parts = $parts | append . }}{{ end -}}
+{{- with $page.Params.categories }}{{ $parts = $parts | append . }}{{ end -}}
+{{- $haystack := lower (delimit $parts " ") -}}
+
+{{- $topics := slice -}}
+{{- if findRE `(^|\W)(ai|llm|llms|nlp|bert|vae|vaes|gan|gans|lora|transformer|transformers|deep learning|machine learning|computer vision|generative|attention|neural)(\W|$)` $haystack -}}
+  {{- $topics = $topics | append "ai-llms" -}}
+{{- end -}}
+{{- if findRE `(optim|quantiz|precision|lora|fine-tun|fp16|bf16|gguf|gptq|awq|cuda|tensorrt|peft)` $haystack -}}
+  {{- $topics = $topics | append "optimization" -}}
+{{- end -}}
+{{- if findRE `(omniverse|openusd|usd|kit sdk|3d|robotics|xr|isaac|simulation|extension)` $haystack -}}
+  {{- $topics = $topics | append "3d-omniverse" -}}
+{{- end -}}
+{{- if or (eq $page.Section "projects") (findRE `(project|projects|system architecture|bulletin|veritas|aggregator)` $haystack) -}}
+  {{- $topics = $topics | append "projects" -}}
+{{- end -}}
+{{- $topicAttr := delimit ($topics | uniq) " " -}}
+
+<article class="article-card" data-topics="{{ $topicAttr }}">
+  <div class="article-card-top">
+    {{- if $page.Draft -}}
+      <span class="badge-draft">Draft</span>
+    {{- else if and $page.Params.series (gt (len $page.Params.series) 0) -}}
+      <span class="article-card-series">{{ index $page.Params.series 0 }}</span>
+    {{- else -}}
+      <span class="article-card-series">{{ $page.Section | default "Article" }}</span>
+    {{- end -}}
+    {{- if not $page.Date.IsZero -}}
+      <time class="article-card-date" datetime="{{ $page.Date.Format "2006-01-02" }}">{{ $page.Date.Format "Jan 2, 2006" }}</time>
+    {{- end -}}
+  </div>
+
+  {{- if eq $heading "h2" }}
+  <h2 class="article-card-title">
+    <a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a>
+  </h2>
+  {{- else }}
+  <h3 class="article-card-title">
+    <a href="{{ $page.RelPermalink }}">{{ $page.Title }}</a>
+  </h3>
+  {{- end }}
+
+  {{- with $summary }}
+  <p class="article-card-summary">{{ . }}</p>
+  {{- end }}
+
+  <div class="article-card-footer">
+    <span class="article-card-meta">{{ $page.ReadingTime }} min read</span>
+    <div class="article-card-tags">
+      {{- with $page.Params.tags -}}
+        {{- range first 3 . }}
+          <span class="tag-pill tag-pill-sm">{{ . }}</span>
+        {{- end -}}
+      {{- end -}}
+    </div>
+  </div>
+</article>

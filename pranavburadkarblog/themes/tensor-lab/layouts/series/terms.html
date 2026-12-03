@@ -1,0 +1,72 @@
+{{ define "main" }}
+<section class="page-hero">
+  <div class="container">
+    <span class="section-index">// LEARNING TRACKS</span>
+    <h1>{{ .Title | default "Series" }}</h1>
+    <p class="page-lead">
+      Multi-part engineering roadmaps arranged sequentially — follow a track from mathematical foundations to working production systems.
+    </p>
+  </div>
+</section>
+
+<section class="section-block tracks-page">
+  <div class="container">
+    {{- if gt (len .Data.Terms) 0 }}
+    <div class="tracks-grid">
+      {{- range .Data.Terms.ByCount }}
+        {{- $rawOrdered := .Pages.ByDate -}}
+        {{- $postTitles := slice -}}
+        {{- range $rawOrdered -}}
+          {{- if eq .Section "posts" -}}
+            {{- $postTitles = $postTitles | append (lower .Title) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $ordered := slice -}}
+        {{- $seenTitles := slice -}}
+        {{- range $rawOrdered -}}
+          {{- $t := lower .Title -}}
+          {{- $skipDup := and (ne .Section "posts") (in $postTitles $t) -}}
+          {{- if and (not $skipDup) (not (in $seenTitles $t)) -}}
+            {{- $ordered = $ordered | append . -}}
+            {{- $seenTitles = $seenTitles | append $t -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $count := len $ordered -}}
+        {{- $totalMins := 0 -}}
+        {{- range $ordered }}{{ $totalMins = add $totalMins .ReadingTime }}{{ end -}}
+        <article class="track-card">
+          <div class="track-header">
+            <h2 class="track-title">
+              <a href="{{ .Page.RelPermalink }}">{{ .Page.Title }}</a>
+            </h2>
+            <span class="track-count">{{ $count }} {{ if eq $count 1 }}part{{ else }}parts{{ end }} &middot; {{ $totalMins }}m</span>
+          </div>
+
+          <ol class="track-list">
+            {{- range $idx, $p := $ordered }}
+              <li class="track-item">
+                <span class="track-step">{{ printf "%02d" (add $idx 1) }}</span>
+                <a class="track-item-link" href="{{ $p.RelPermalink }}">{{ $p.Title }}</a>
+              </li>
+            {{- end }}
+          </ol>
+
+          <div class="track-footer">
+            {{- if gt $count 0 -}}
+              {{- with index $ordered 0 }}
+                <a class="btn btn-primary btn-sm" href="{{ .RelPermalink }}">Start Part 01 &rarr;</a>
+              {{- end }}
+            {{- end }}
+            <a class="track-link" href="{{ .Page.RelPermalink }}">Full roadmap &rarr;</a>
+          </div>
+        </article>
+      {{- end }}
+    </div>
+    {{- else }}
+    <div class="empty-state">
+      <p>No series published yet.</p>
+    </div>
+    {{- end }}
+  </div>
+</section>
+{{ end }}

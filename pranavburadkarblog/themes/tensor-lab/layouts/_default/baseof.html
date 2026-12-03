@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Locale | default "en-US" }}">
+<head>
+  {{- partial "head.html" . -}}
+</head>
+<body class="{{ if .IsHome }}is-home{{ else if .IsPage }}is-single section-{{ .Section | default "page" }}{{ else }}is-list kind-{{ .Kind }}{{ end }}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  {{- if and .IsPage (ne .Layout "search") }}
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  {{- end }}
+
+  {{- partial "header.html" . -}}
+
+  <main id="main-content" tabindex="-1">
+    {{- block "main" . }}{{ end -}}
+  </main>
+
+  {{- partial "footer.html" . -}}
+  {{- partial "command-palette.html" . -}}
+
+  {{- /* Core scripts loaded via Hugo Pipes with defer */ -}}
+  {{- $coreScripts := slice "js/theme.js" "js/command-palette.js" "js/article-ux.js" -}}
+  {{- if .IsHome -}}
+    {{- $coreScripts = $coreScripts | append "js/terminal.js" -}}
+  {{- end -}}
+
+  {{- range $coreScripts -}}
+    {{- with resources.Get . -}}
+      {{- $script := . | minify | fingerprint -}}
+      <script defer src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" crossorigin="anonymous"></script>
+    {{- end -}}
+  {{- end -}}
+
+  {{- /* Conditionally load Mermaid initializer only on pages containing Mermaid diagrams */ -}}
+  {{- $raw := .RawContent | default "" -}}
+  {{- $hasMermaid := or (.Page.Store.Get "hasMermaid") (in $raw "```mermaid") -}}
+  {{- if $hasMermaid -}}
+    {{- with resources.Get "js/mermaid-init.js" -}}
+      {{- $mermaidScript := . | minify | fingerprint -}}
+      <script defer src="{{ $mermaidScript.RelPermalink }}" integrity="{{ $mermaidScript.Data.Integrity }}" crossorigin="anonymous"></script>
+    {{- end -}}
+  {{- end -}}
+</body>
+</html>

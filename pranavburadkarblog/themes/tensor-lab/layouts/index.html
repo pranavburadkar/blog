@@ -1,0 +1,519 @@
+{{ define "main" }}
+{{- $mainSections := site.Params.mainSections | default (slice "posts") -}}
+{{- $rawPosts := (where site.RegularPages "Section" "in" $mainSections).ByDate.Reverse -}}
+{{- $allPosts := slice -}}
+{{- range $rawPosts -}}
+  {{- if ge .WordCount 25 -}}
+    {{- $allPosts = $allPosts | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- if eq (len $allPosts) 0 -}}
+  {{- $allPosts = $rawPosts -}}
+{{- end -}}
+{{- $totalPosts := len $allPosts -}}
+
+{{- $totalWords := 0 -}}
+{{- range $allPosts -}}
+  {{- $totalWords = add $totalWords .WordCount -}}
+{{- end -}}
+{{- $wordsFormatted := printf "%d" $totalWords -}}
+{{- if ge $totalWords 1000 -}}
+  {{- $wordsFormatted = printf "%.1fk+" (div (float $totalWords) 1000.0) -}}
+{{- end -}}
+
+{{- $seriesCount := 0 -}}
+{{- $termTracks := slice -}}
+{{- with site.Taxonomies.series -}}
+  {{- $seriesCount = len . -}}
+  {{- range .ByCount -}}
+    {{- $rawTrack := .Pages.ByDate -}}
+    {{- $tPostTitles := slice -}}
+    {{- range $rawTrack -}}
+      {{- if eq .Section "posts" -}}
+        {{- $tPostTitles = $tPostTitles | append (lower .Title) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $dedupCount := 0 -}}
+    {{- $seenT := slice -}}
+    {{- range $rawTrack -}}
+      {{- $t := lower .Title -}}
+      {{- $skipDup := and (ne .Section "posts") (in $tPostTitles $t) -}}
+      {{- if and (not $skipDup) (not (in $seenT $t)) -}}
+        {{- $dedupCount = add $dedupCount 1 -}}
+        {{- $seenT = $seenT | append $t -}}
+      {{- end -}}
+    {{- end -}}
+    {{- $termTracks = $termTracks | append (dict
+      "name" .Page.Title
+      "count" $dedupCount
+      "url" .Page.RelPermalink
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $featuredProjects := slice -}}
+{{- with hugo.Data.projects -}}
+  {{- with .featured -}}
+    {{- $featuredProjects = . -}}
+  {{- end -}}
+{{- end -}}
+{{- $projectsCount := len $featuredProjects -}}
+
+{{- /* Pick newest substantive post (>= 100 words) for Featured Dispatch */ -}}
+{{- $featuredPost := false -}}
+{{- range $allPosts -}}
+  {{- if and (not $featuredPost) (ge .WordCount 100) -}}
+    {{- $featuredPost = . -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (not $featuredPost) (gt $totalPosts 0) -}}
+  {{- $featuredPost = index $allPosts 0 -}}
+{{- end -}}
+
+{{- /* Build structured JSON payload for the interactive homepage terminal */ -}}
+{{- $termLatest := slice -}}
+{{- range $allPosts -}}
+  {{- if and (lt (len $termLatest) 5) (ge .WordCount 30) -}}
+    {{- $termLatest = $termLatest | append (dict
+      "title" .Title
+      "url" .RelPermalink
+      "date" (.Date.Format "2006-01-02")
+      "readingTime" .ReadingTime
+      "series" (.Params.series | default slice)
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- if and (eq (len $termLatest) 0) (gt $totalPosts 0) -}}
+  {{- range first 5 $allPosts -}}
+    {{- $termLatest = $termLatest | append (dict
+      "title" .Title
+      "url" .RelPermalink
+      "date" (.Date.Format "2006-01-02")
+      "readingTime" .ReadingTime
+      "series" (.Params.series | default slice)
+    ) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $termProjects := slice -}}
+{{- range $featuredProjects -}}
+  {{- $termProjects = $termProjects | append (dict
+    "name" (.name | default "")
+    "status" (.status | default "ACTIVE")
+    "tagline" (.tagline | default "")
+    "stack" (.stack | default slice)
+    "repo" (.repo | default "")
+    "article" (.article | default "")
+  ) -}}
+{{- end -}}
+
+{{- $termSocials := slice -}}
+{{- with site.Params.socialIcons -}}
+  {{- range . -}}
+    {{- $termSocials = $termSocials | append (dict "name" (.name | default "") "url" (.url | default "")) -}}
+  {{- end -}}
+{{- end -}}
+
+{{- $terminalData := dict
+  "latest" $termLatest
+  "projects" $termProjects
+  "tracks" $termTracks
+  "stats" (dict
+    "posts" $totalPosts
+    "words" $totalWords
+    "wordsFormatted" $wordsFormatted
+    "series" $seriesCount
+    "projects" $projectsCount
+  )
+  "socials" $termSocials
+-}}
+
+{{- /* Hero Bento */ -}}
+<section class="hero-section">
+  <div class="container">
+    <div class="hero-grid">
+      <div class="hero-intro">
+        <div class="status-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>{{ site.Params.status | default "ONLINE // AI/ML • CV • ROBOTICS • XR" }}</span>
+        </div>
+
+        <div class="hero-identity">
+          <img
+            class="hero-avatar"
+            src="{{ (site.Params.avatar | default "/avatar.jpg") | relURL }}"
+            alt="{{ site.Params.author | default "Pranav Buradkar" }}"
+            width="64"
+            height="64"
+            fetchpriority="high"
+            decoding="async"
+          >
+          <div class="hero-identity-meta">
+            <span class="hero-name">{{ site.Params.author | default site.Title }}</span>
+            <span class="hero-subtitle">{{ site.Params.tagline | default "AI/ML • Computer Vision • Robotics • XR Systems" }}</span>
+          </div>
+        </div>
+
+        <h1 class="hero-title">
+          {{- with site.Params.heroTitle -}}
+            {{ . }}
+          {{- else -}}
+            Engineering intelligent systems from <span class="accent-gradient">tensors</span> to production.
+          {{- end -}}
+        </h1>
+
+        <p class="hero-lead">
+          {{ site.Params.heroLead | default "Deep-dive research notes on LLM optimization, parameter-efficient fine-tuning, computer vision architectures, and NVIDIA Omniverse / OpenUSD 3D simulation pipelines." }}
+        </p>
+
+        <div class="hero-cta-row">
+          <a class="btn btn-primary" href="{{ "/posts/" | relURL }}">
+            <span>Read Articles</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+          <button type="button" class="btn btn-secondary" data-open-cmd>
+            <kbd class="kbd">⌘K</kbd>
+            <span>Quick Jump</span>
+          </button>
+          <div class="hero-socials">
+            {{- partial "social-icons.html" . -}}
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-console">
+        <div class="terminal-card">
+          <div class="terminal-bar">
+            <div class="terminal-dots" aria-hidden="true">
+              <span class="terminal-dot"></span>
+              <span class="terminal-dot"></span>
+              <span class="terminal-dot"></span>
+            </div>
+            <span class="terminal-title">pranav@tensor-lab:~$</span>
+            <span class="terminal-mode">interactive</span>
+          </div>
+
+          <div class="terminal-body" id="terminal-output" role="log" aria-live="polite" aria-label="Interactive lab terminal output">
+            <div class="terminal-line term-line term-cmd">$ init --lab tensor-lab</div>
+            <div class="terminal-line term-line term-val">Tensor Lab ready &mdash; {{ $totalPosts }} articles &middot; {{ $seriesCount }} tracks &middot; {{ $projectsCount }} shipped systems</div>
+            <div class="terminal-line term-line term-muted">Click a command chip below or type <span class="term-accent">help</span> to inspect stack, latest posts, projects, or rig.</div>
+          </div>
+
+          <div class="terminal-quick-cmds" role="group" aria-label="Quick terminal commands">
+            <button type="button" class="term-chip" data-term-cmd="whoami">whoami</button>
+            <button type="button" class="term-chip" data-term-cmd="stack">stack</button>
+            <button type="button" class="term-chip" data-term-cmd="latest">latest</button>
+            <button type="button" class="term-chip" data-term-cmd="projects">projects</button>
+            <button type="button" class="term-chip" data-term-cmd="hardware">hardware</button>
+            <button type="button" class="term-chip" data-term-cmd="help">help</button>
+          </div>
+
+          <form class="terminal-input-row" id="terminal-form">
+            <span class="terminal-prompt" aria-hidden="true">$</span>
+            <input
+              id="terminal-input"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="Terminal command input"
+              placeholder="Type 'help' or click a command..."
+            >
+          </form>
+        </div>
+        <script type="application/json" id="terminal-data">{{ $terminalData | jsonify | safeJS }}</script>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{- /* Telemetry Strip */ -}}
+<section class="telemetry-strip" aria-label="Lab telemetry">
+  <div class="container">
+    <div class="telemetry-grid">
+      <div class="telemetry-item">
+        <span class="telemetry-value">{{ $totalPosts }}</span>
+        <span class="telemetry-label">Articles</span>
+        <span class="telemetry-sub">research &amp; guides</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-value">{{ $wordsFormatted }}</span>
+        <span class="telemetry-label">Words Written</span>
+        <span class="telemetry-sub">first-principles notes</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-value">{{ $seriesCount }}</span>
+        <span class="telemetry-label">Learning Tracks</span>
+        <span class="telemetry-sub">structured series</span>
+      </div>
+      <div class="telemetry-item">
+        <span class="telemetry-value">{{ $projectsCount }}</span>
+        <span class="telemetry-label">Shipped Systems</span>
+        <span class="telemetry-sub">production &amp; R&amp;D</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+{{- /* 01 // FEATURED DISPATCH */ -}}
+{{- with $featuredPost }}
+{{- $featSummary := (or .Params.description .Params.summary .Summary "") | plainify | htmlUnescape | replaceRE `\s+` " " | strings.TrimSpace | truncate 240 -}}
+<section class="section-block" id="featured">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="section-index">01 // FEATURED DISPATCH</span>
+        <h2 class="section-title">Featured Dispatch</h2>
+      </div>
+      <a class="section-link" href="{{ "/posts/" | relURL }}">All articles &rarr;</a>
+    </div>
+
+    <article class="featured-card">
+      <div class="featured-content">
+        <div class="featured-meta">
+          <span class="featured-badge">Spotlight</span>
+          {{- with .Params.series -}}
+            {{- if gt (len .) 0 -}}
+              <span class="badge-series">{{ index . 0 }}</span>
+            {{- end -}}
+          {{- end -}}
+          {{- if .Draft -}}
+            <span class="badge-draft">Draft</span>
+          {{- end -}}
+          {{- if not .Date.IsZero -}}
+            <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "Jan 2, 2006" }}</time>
+          {{- end -}}
+          <span>&middot; {{ .ReadingTime }} min read</span>
+        </div>
+
+        <h3 class="featured-title">
+          <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+        </h3>
+
+        {{- with $featSummary }}
+        <p class="featured-summary">{{ . }}</p>
+        {{- end }}
+
+        {{- with .Params.tags }}
+        <div class="featured-tags">
+          {{- range first 4 . }}
+            <span class="tag-pill">{{ . }}</span>
+          {{- end }}
+        </div>
+        {{- end }}
+
+        <div class="featured-footer">
+          <a class="btn btn-primary" href="{{ .RelPermalink }}">
+            <span>Read Deep Dive</span>
+            <span aria-hidden="true">&rarr;</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="featured-visual" aria-hidden="true">
+        <svg viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg" style="color: var(--accent-primary-bright); width: 100%; height: auto;">
+          <g stroke="currentColor" stroke-width="1.4" stroke-opacity="0.6">
+            <line x1="28" y1="32" x2="124" y2="20"/>
+            <line x1="28" y1="32" x2="124" y2="62"/>
+            <line x1="28" y1="90" x2="124" y2="62"/>
+            <line x1="28" y1="90" x2="124" y2="100"/>
+            <line x1="124" y1="20" x2="226" y2="62"/>
+            <line x1="124" y1="62" x2="226" y2="62"/>
+            <line x1="124" y1="100" x2="226" y2="62"/>
+          </g>
+          <g fill="currentColor">
+            <circle cx="28" cy="32" r="4.5"/>
+            <circle cx="28" cy="90" r="4.5"/>
+            <circle cx="124" cy="20" r="5"/>
+            <circle cx="124" cy="62" r="7"/>
+            <circle cx="124" cy="100" r="5"/>
+            <circle cx="226" cy="62" r="6"/>
+          </g>
+          <circle cx="124" cy="62" r="16" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="3 3"/>
+        </svg>
+        <div class="featured-visual-code">
+          <div>dispatch.words = {{ .WordCount }}</div>
+          <div>dispatch.read_min = {{ .ReadingTime }}</div>
+          <div>dispatch.status = "{{ if .Draft }}DRAFT{{ else }}PUBLISHED{{ end }}"</div>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+{{- end }}
+
+{{- /* 02 // LATEST RESEARCH & GUIDES */ -}}
+<section class="section-block" id="articles">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="section-index">02 // LATEST RESEARCH &amp; GUIDES</span>
+        <h2 class="section-title">Latest Research &amp; Guides</h2>
+      </div>
+      <a class="section-link" href="{{ "/posts/" | relURL }}">Full archive &rarr;</a>
+    </div>
+
+    <div class="filter-bar" role="group" aria-label="Filter articles by topic">
+      <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All</button>
+      <button type="button" class="filter-pill" data-filter="ai-llms" aria-pressed="false">AI &amp; LLMs</button>
+      <button type="button" class="filter-pill" data-filter="optimization" aria-pressed="false">Optimization</button>
+      <button type="button" class="filter-pill" data-filter="3d-omniverse" aria-pressed="false">Omniverse &amp; 3D</button>
+      <button type="button" class="filter-pill" data-filter="projects" aria-pressed="false">Projects</button>
+    </div>
+
+    <div class="articles-grid">
+      {{- range first 12 $allPosts -}}
+        {{- partial "article-card.html" . -}}
+      {{- end -}}
+    </div>
+  </div>
+</section>
+
+{{- /* 03 // LEARNING TRACKS */ -}}
+{{- with site.Taxonomies.series -}}
+{{- if gt (len .) 0 }}
+<section class="section-block" id="tracks">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="section-index">03 // LEARNING TRACKS</span>
+        <h2 class="section-title">Learning Tracks</h2>
+      </div>
+      <a class="section-link" href="{{ "/series/" | relURL }}">All series &rarr;</a>
+    </div>
+
+    <div class="tracks-grid">
+      {{- range .ByCount }}
+        {{- $rawTrack := .Pages.ByDate -}}
+        {{- $tPostTitles := slice -}}
+        {{- range $rawTrack -}}
+          {{- if eq .Section "posts" -}}
+            {{- $tPostTitles = $tPostTitles | append (lower .Title) -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $trackPages := slice -}}
+        {{- $seenT := slice -}}
+        {{- range $rawTrack -}}
+          {{- $t := lower .Title -}}
+          {{- $skipDup := and (ne .Section "posts") (in $tPostTitles $t) -}}
+          {{- if and (not $skipDup) (not (in $seenT $t)) -}}
+            {{- $trackPages = $trackPages | append . -}}
+            {{- $seenT = $seenT | append $t -}}
+          {{- end -}}
+        {{- end -}}
+        {{- $trackCount := len $trackPages -}}
+        <article class="track-card">
+          <div class="track-header">
+            <h3 class="track-title">
+              <a href="{{ .Page.RelPermalink }}">{{ .Page.Title }}</a>
+            </h3>
+            <span class="track-count">{{ $trackCount }} {{ if eq $trackCount 1 }}part{{ else }}parts{{ end }}</span>
+          </div>
+
+          <ol class="track-list">
+            {{- range $idx, $p := first 4 $trackPages }}
+              <li class="track-item">
+                <span class="track-step">{{ printf "%02d" (add $idx 1) }}</span>
+                <a class="track-item-link" href="{{ $p.RelPermalink }}">{{ $p.Title }}</a>
+              </li>
+            {{- end }}
+          </ol>
+
+          <div class="track-footer">
+            <span class="track-more">
+              {{- if gt $trackCount 4 }}+{{ sub $trackCount 4 }} more chapters{{- else }}Complete track{{- end -}}
+            </span>
+            <a class="track-link" href="{{ .Page.RelPermalink }}">View track &rarr;</a>
+          </div>
+        </article>
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{- end -}}
+{{- end }}
+
+{{- /* 04 // SHIPPED SYSTEMS */ -}}
+{{- if gt $projectsCount 0 }}
+<section class="section-block" id="systems">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="section-index">04 // SHIPPED SYSTEMS</span>
+        <h2 class="section-title">Shipped Systems</h2>
+      </div>
+      <a class="section-link" href="{{ "/projects/" | relURL }}">Explore all systems &rarr;</a>
+    </div>
+
+    <div class="projects-grid">
+      {{- range $featuredProjects }}
+        {{- $status := .status | default "ACTIVE" -}}
+        {{- $statusSlug := urlize $status -}}
+        <article class="project-card">
+          <div class="project-header">
+            <h3 class="project-title">{{ .name }}</h3>
+            <span class="status-badge status-{{ $statusSlug }}" data-status="{{ $status }}">{{ $status }}</span>
+          </div>
+
+          {{- with .tagline }}
+            <p class="project-tagline">{{ . }}</p>
+          {{- end }}
+
+          {{- with .architecture }}
+            <div class="arch-line" aria-label="Architecture pipeline">{{ . }}</div>
+          {{- end }}
+
+          {{- with .highlight }}
+            <p class="project-highlight">&rsaquo; {{ . }}</p>
+          {{- end }}
+
+          {{- with .stack }}
+            <div class="project-stack">
+              {{- range . }}
+                <span class="tech-pill">{{ . }}</span>
+              {{- end }}
+            </div>
+          {{- end }}
+
+          <div class="project-actions">
+            {{- with .article }}
+              <a class="project-link" href="{{ . | relURL }}">Deep-Dive Article &rarr;</a>
+            {{- end }}
+            {{- with .repo }}
+              <a class="project-link" href="{{ . }}" target="_blank" rel="noopener noreferrer">GitHub Repo &#8599;</a>
+            {{- end }}
+          </div>
+        </article>
+      {{- end }}
+    </div>
+  </div>
+</section>
+{{- end }}
+
+{{- /* 05 // LAB NOTEBOOK & RIG */ -}}
+<section class="section-block lab-banner-section" id="lab">
+  <div class="container">
+    <div class="section-head">
+      <div class="section-head-left">
+        <span class="section-index">05 // LAB NOTEBOOK &amp; RIG</span>
+        <h2 class="section-title">Inside the Lab</h2>
+      </div>
+    </div>
+
+    <div class="lab-banner">
+      <a class="lab-card" href="{{ "/now/" | relURL }}">
+        <span class="lab-card-eyebrow">NOW // ACTIVE RESEARCH</span>
+        <h3 class="lab-card-title">What I'm Building Now</h3>
+        <p class="lab-card-desc">Current engineering focus, active experiments in LLM quantization and agentic pipelines, and what's on the workbench.</p>
+        <span class="lab-card-cta">Read /now &rarr;</span>
+      </a>
+
+      <a class="lab-card" href="{{ "/uses/" | relURL }}">
+        <span class="lab-card-eyebrow">USES // LAB RIG &amp; STACK</span>
+        <h3 class="lab-card-title">Lab Rig &amp; Stack</h3>
+        <p class="lab-card-desc">RTX 5090 local AI workstation, Ollama &amp; PyTorch tooling, NVIDIA Omniverse Kit SDK, and everyday engineering hardware.</p>
+        <span class="lab-card-cta">Inspect /uses &rarr;</span>
+      </a>
+    </div>
+  </div>
+</section>
+{{ end }}

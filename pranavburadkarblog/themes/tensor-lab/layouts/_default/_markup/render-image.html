@@ -1,0 +1,20 @@
+{{- $dest := .Destination -}}
+{{- $src := $dest | safeURL -}}
+{{- $width := 0 -}}
+{{- $height := 0 -}}
+{{- $cleanDest := strings.TrimPrefix "./" $dest -}}
+{{- with $.Page.Resources.GetMatch $cleanDest -}}
+  {{- $src = .RelPermalink -}}
+  {{- if and (eq .ResourceType "image") (ne .MediaType.SubType "svg") (ne .MediaType.SubType "svg+xml") (not (hasSuffix (lower .Name) ".svg")) -}}
+    {{- $width = .Width -}}
+    {{- $height = .Height -}}
+  {{- end -}}
+{{- end -}}
+{{- if .Title -}}
+<figure>
+  <img src="{{ $src }}" alt="{{ .Text }}"{{ if and (gt $width 0) (gt $height 0) }} width="{{ $width }}" height="{{ $height }}"{{ end }} loading="lazy" decoding="async">
+  <figcaption>{{ .Title }}</figcaption>
+</figure>
+{{- else -}}
+<img src="{{ $src }}" alt="{{ .Text }}"{{ if and (gt $width 0) (gt $height 0) }} width="{{ $width }}" height="{{ $height }}"{{ end }} loading="lazy" decoding="async">
+{{- end -}}
