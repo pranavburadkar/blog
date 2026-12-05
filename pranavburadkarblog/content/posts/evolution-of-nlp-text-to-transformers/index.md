@@ -1,7 +1,7 @@
 ---
 title: "The Evolution of NLP: A 7-Level Roadmap from Raw Text to BERT and Transformers"
 date: 2026-11-06T11:30:00+05:30
-draft: true
+draft: false
 tags: ["AI", "NLP", "Deep Learning", "Transformers", "BERT"]
 series: ["AI Guides"]
 categories: ["Technology"]
